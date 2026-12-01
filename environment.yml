@@ -1,0 +1,18 @@
+# Conda environment for running this workflow outside JASMIN.
+#
+#   mamba env create -f environment.yml     (or: conda env create -f environment.yml)
+#   conda activate gwl-monsoon
+#
+# 'esmvaltool-python' is ESMValTool with only its Python diagnostics, which is
+# all this workflow needs. Tested with ESMValCore/ESMValTool 2.14 and 2.15.
+name: gwl-monsoon
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python =3.13
+  - esmvaltool-python >=2.14
+  - esmvalcore >=2.14
+  # prov 3.x cannot write ESMValTool's author names ("Surname, Name") and
+  # stops every run; ESMValTool is tested with prov 2.
+  - prov <3

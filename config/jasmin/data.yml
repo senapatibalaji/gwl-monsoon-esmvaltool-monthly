@@ -1,0 +1,22 @@
+# Where ESMValTool finds the model data on JASMIN (CEDA archive).
+# Readable by every JASMIN user.
+projects:
+  CMIP6:
+    data:
+      badc:
+        type: esmvalcore.io.local.LocalDataSource
+        rootpath: /badc/cmip6/data
+        dirname_template: "{project}/{activity}/{institute}/{dataset}/{exp}/{ensemble}/{mip}/{short_name}/{grid}/{version}"
+        filename_template: "{short_name}_{mip}_{dataset}_{exp}_{ensemble}_{grid}*.nc"
+  CMIP7:
+    data:
+      # Standard CMIP7 directory structure. At the time of writing CEDA holds
+      # only some CMIP7 models (e.g. UKCM2a-0-HH); models that are not there
+      # are skipped with a warning.
+      # The two '*' stand for activity (CMIP / ScenarioMIP) and institute, so
+      # a historical + scenario pair is still read as one run.
+      badc:
+        type: esmvalcore.io.local.LocalDataSource
+        rootpath: /badc/cmip7/data
+        dirname_template: "{drs_specs}/{project}/*/*/{dataset}/{exp}/{ensemble}/{region}/{frequency}/{short_name}/{branding_suffix}/{grid}/{version}"
+        filename_template: "{short_name}_{branding_suffix}_{frequency}_{region}_{grid}_{dataset}_{exp}_{ensemble}*.nc"

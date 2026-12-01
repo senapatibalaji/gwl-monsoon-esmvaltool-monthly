@@ -1,0 +1,13 @@
+# Results and logs
+output/
+slurm_*.log
+*.nc
+*.png
+
+# Your own data configuration (keep the examples)
+my_config/
+config/local/*.yml
+
+# Python
+__pycache__/
+*.pyc

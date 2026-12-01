@@ -1,0 +1,29 @@
+# OPTIONAL data setup on JASMIN for members of the 'nemo' group workspace
+# only (other users cannot read these folders). Used by:  ./run.sh --jasmin-nemo
+#
+# CMIP6: the CEDA archive, as in config/jasmin/data.yml.
+# CMIP7: 1-degree copies (cdo remapcon) of CMIP7 data downloaded from ESGF, one
+#        file per member, including models that CEDA does not hold yet
+#        (ACCESS-ESM1-6, CanESM6-0-MR, KACE-2-0-G, UKCM2a-0-HH).
+#        These are used INSTEAD of /badc/cmip7, so that no model is read from
+#        two places.
+projects:
+  CMIP6:
+    data:
+      badc:
+        type: esmvalcore.io.local.LocalDataSource
+        rootpath: /badc/cmip6/data
+        dirname_template: "{project}/{activity}/{institute}/{dataset}/{exp}/{ensemble}/{mip}/{short_name}/{grid}/{version}"
+        filename_template: "{short_name}_{mip}_{dataset}_{exp}_{ensemble}_{grid}*.nc"
+  CMIP7:
+    data:
+      nemo_historical:
+        type: esmvalcore.io.local.LocalDataSource
+        rootpath: /gws/ssde/j25a/nemo/vol1/bsenapati/cmip7_historical/regridded_1deg
+        dirname_template: "{short_name}_{frequency}_{branding_suffix}"
+        filename_template: "{short_name}_{exp}_{dataset}_{ensemble}_{grid}.nc"
+      nemo_scenario:
+        type: esmvalcore.io.local.LocalDataSource
+        rootpath: /gws/ssde/j25a/nemo/vol1/bsenapati/cmip7_scenario/regridded_1deg
+        dirname_template: "{exp}/{short_name}_{frequency}_{branding_suffix}"
+        filename_template: "{short_name}_{exp}_{dataset}_{ensemble}_{grid}.nc"

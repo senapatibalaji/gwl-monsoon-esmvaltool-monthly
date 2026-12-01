@@ -1,0 +1,181 @@
+# ESMValTool
+# recipe_test.yml: QUICK TEST (MIROC6 r1 + UKCM2a-0-HH r1, 2.0 degC only).
+# Both are available on JASMIN under /badc; elsewhere, download them first.
+#
+# Run from the repository root with ./run.sh (script paths are relative to it).
+---
+documentation:
+  title: TEST - Monthly precipitation climatology at Global Warming Levels (CMIP6 and CMIP7).
+
+  description: |
+    Adapted from ESMValTool's recipe_calculate_gwl_exceedance_stats.yml
+    (R. Swaminathan) for a study of the global monsoon at Global Warming
+    Levels (GWLs) in CMIP6 and CMIP7.
+
+    Step 1 (unchanged from the original): find the year each model/member
+    first exceeds each GWL, using the 21-year centred running mean of
+    global-mean tas anomalies relative to 1850-1900.
+    Step 2 (new): for each model/member and GWL, average pr by calendar month
+    over the 21-year window centred on that year. This gives 12 maps instead
+    of one annual mean. The same monthly climatology is computed for the
+    1850-1900 baseline, and the change. Multi-model mean and standard
+    deviation are added for each project (members averaged first, so each
+    model counts once).
+
+    The monsoon domain and rainfall (local summer minus winter > 2.5 mm/day)
+    can then be computed from these files.
+
+  authors:
+    - swaminathan_ranjini
+
+  maintainer:
+    - swaminathan_ranjini
+
+  references:
+    - swaminathan22jclim
+
+# --------------------------------------------------------------------------
+# Datasets
+#   Members: every member with historical AND the scenario for both pr and
+#   tas at the time of writing. r(1:10) is ESMValTool shorthand for
+#   r1, r2, ..., r10.
+#   Datasets that cannot be found in your data source are skipped with a
+#   warning (run.sh passes --skip_nonexistent).
+#   CanESM5 includes both physics versions (p1 and p2), averaged as one model.
+#
+#   CMIP7 models not included:
+#     UKESM1-3-LL: historical members are r*i1p1f2 but scen7-h members are
+#                  r*i1p1f1, so ESMValTool cannot join them as one run.
+#     FGOALS-g3-5: scen7-h time axis is 2122-2200 instead of 2022-2100
+#                  (wrong time units in the published files).
+#     FGOALS-f3-L (no historical), UKCM2-0-LL (no scen7-h),
+#     CAS-ESM2-1-CSM (historical only).
+#
+#   CMIP6 and CMIP7 are kept in separate variable groups because CMIP7
+#   needs a 'branding_suffix' that CMIP6 does not understand.
+# --------------------------------------------------------------------------
+CMIP6_DATASETS: &cmip6_datasets                                                     # members
+  - {project: CMIP6, dataset: MIROC6, exp: [historical, ssp585], ensemble: r1i1p1f1, grid: gn}                # 1 (test)
+
+CMIP7_DATASETS: &cmip7_datasets
+  - {project: CMIP7, dataset: UKCM2a-0-HH, exp: [historical, scen7-h], ensemble: r1i1p1f1, grid: '*'}            # 1 (test)
+
+# --------------------------------------------------------------------------
+# Preprocessors
+# --------------------------------------------------------------------------
+preprocessors:
+  # Unchanged from the original recipe.
+  calculate_anomalies:
+    custom_order: true
+    area_statistics:
+      operator: mean
+    annual_statistics:
+      operator: mean
+      keep_group_coordinates: true  # needed in ESMValCore >= 2.14 (keeps 'year')
+    anomalies:
+      period: full
+      reference: &ref_period
+        start_year: 1850
+        start_month: 1
+        start_day: 1
+        end_year: 1900
+        end_month: 12
+        end_day: 31
+      standardize: false
+    extract_time: &future_period
+      start_year: 2000
+      start_month: 1
+      start_day: 1
+      end_year: 2100
+      end_month: 12
+      end_day: 31
+
+  # CHANGED: no annual_statistics, so monthly values reach the diagnostic.
+  # Area-weighted (conservative) regridding to a common 1x1 degree grid.
+  monthly_future_1deg:
+    extract_time: *future_period
+    regrid:
+      target_grid: 1x1
+      scheme: area_weighted
+
+  # NEW: monthly data over the 1850-1900 baseline, for the change.
+  monthly_baseline_1deg:
+    extract_time: *ref_period
+    regrid:
+      target_grid: 1x1
+      scheme: area_weighted
+
+GWL_PARAMS: &gwl_calc_params
+  window_size: 21
+  gwls: [2.0]
+
+# Variable definitions shared by both projects.
+TAS_CMIP6: &tas_cmip6
+  short_name: tas
+  mip: Amon
+  preprocessor: calculate_anomalies
+  additional_datasets: *cmip6_datasets
+TAS_CMIP7: &tas_cmip7
+  short_name: tas
+  mip: atmos
+  branding_suffix: tavg-h2m-hxy-u
+  region: glb
+  frequency: mon
+  preprocessor: calculate_anomalies
+  additional_datasets: *cmip7_datasets
+PR_CMIP6: &pr_cmip6
+  short_name: pr
+  mip: Amon
+  additional_datasets: *cmip6_datasets
+PR_CMIP7: &pr_cmip7
+  short_name: pr
+  mip: atmos
+  branding_suffix: tavg-u-hxy-u
+  region: glb
+  frequency: mon
+  additional_datasets: *cmip7_datasets
+
+# --------------------------------------------------------------------------
+# Diagnostics
+# --------------------------------------------------------------------------
+diagnostics:
+  # Ranjini Swaminathan's script (copied unchanged from ESMValTool).
+  calculate_gwl_exceedance_years:
+    description: GWL exceedance years from smoothed global-mean tas anomalies.
+    variables:
+      tas_anomaly_cmip6: *tas_cmip6
+      tas_anomaly_cmip7: *tas_cmip7
+    scripts:
+      gwl_exceedance_calculation:
+        <<: *gwl_calc_params
+        script: diag_scripts/calculate_gwl_exceedance_years.py
+
+  # NEW: replaces gwl_mean_plots_pr (annual-mean maps) of the original recipe.
+  # Each '<group>' (GWL period) is paired with '<group>_baseline'.
+  gwl_monthly_clim_pr:
+    description: Monthly pr climatology at each GWL and over 1850-1900.
+    variables:
+      pr_cmip6:
+        <<: *pr_cmip6
+        preprocessor: monthly_future_1deg
+      pr_cmip6_baseline:
+        <<: *pr_cmip6
+        preprocessor: monthly_baseline_1deg
+      pr_cmip7:
+        <<: *pr_cmip7
+        preprocessor: monthly_future_1deg
+      pr_cmip7_baseline:
+        <<: *pr_cmip7
+        preprocessor: monthly_baseline_1deg
+    scripts:
+      monthly_climatology:
+        <<: *gwl_calc_params
+        script: diag_scripts/gwl_monthly_climatology.py
+        pattern: GWL_exceedance_years.csv
+        quicklook_plots: true
+        ancestors:
+          - calculate_gwl_exceedance_years/gwl_exceedance_calculation
+          - gwl_monthly_clim_pr/pr_cmip6
+          - gwl_monthly_clim_pr/pr_cmip6_baseline
+          - gwl_monthly_clim_pr/pr_cmip7
+          - gwl_monthly_clim_pr/pr_cmip7_baseline

@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: >-
+  If you use this workflow, please cite it, and also Swaminathan et al. (2022),
+  ESMValTool and the CMIP datasets used (see README).
+title: "gwl-monsoon-esmvaltool-monthly: monthly precipitation climatologies at Global Warming Levels for CMIP6 and CMIP7"
+type: software
+authors:
+  - family-names: Senapati
+    given-names: Balaji
+repository-code: "https://github.com/senapatibalaji/gwl-monsoon-esmvaltool-monthly"
+license: Apache-2.0
+keywords:
+  - ESMValTool
+  - CMIP6
+  - CMIP7
+  - global warming levels
+  - monsoon
+  - precipitation
+references:
+  - type: article
+    title: "The Physical Climate at Global Warming Thresholds as Seen in the U.K. Earth System Model"
+    authors:
+      - family-names: Swaminathan
+        given-names: Ranjini
+      - family-names: Parker
+        given-names: Robert J.
+      - family-names: Jones
+        given-names: Colin G.
+      - family-names: Allan
+        given-names: Richard P.
+      - family-names: Quaife
+        given-names: Tristan
+      - family-names: Kelley
+        given-names: Douglas I.
+      - family-names: De Mora
+        given-names: Lee
+      - family-names: Walton
+        given-names: Jeremy
+    journal: "Journal of Climate"
+    year: 2022
+    volume: 35
+    issue: 1
+    start: 29
+    end: 48
+    doi: "10.1175/JCLI-D-21-0234.1"

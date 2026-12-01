@@ -1,0 +1,33 @@
+# Data locations for ANY machine (laptop, university cluster, other HPC).
+#
+#   1. mkdir my_config
+#   2. cp config/local/data.yml.example my_config/data.yml
+#   3. edit the two 'rootpath' lines below
+#   4. ./run.sh --config my_config --test
+#
+# The data must be in the standard CMIP6 / CMIP7 directory structure, which is
+# what you get when downloading from ESGF with most tools (e.g. esgpull,
+# wget scripts with the DRS layout, or ESMValTool's own ESGF download for
+# CMIP6 - see esgf-cmip6.yml.example).
+#
+# Variables needed: pr and tas, monthly, for historical + scenario
+# (CMIP6: ssp585, table Amon; CMIP7: scen7-h, branding suffixes
+# tavg-u-hxy-u for pr and tavg-h2m-hxy-u for tas).
+projects:
+  CMIP6:
+    data:
+      local:
+        type: esmvalcore.io.local.LocalDataSource
+        rootpath: ~/climate_data            # <-- folder that contains CMIP6/
+        # e.g. ~/climate_data/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/pr/gn/v20181212/pr_Amon_MIROC6_historical_r1i1p1f1_gn_185001-194912.nc
+        dirname_template: "{project}/{activity}/{institute}/{dataset}/{exp}/{ensemble}/{mip}/{short_name}/{grid}/{version}"
+        filename_template: "{short_name}_{mip}_{dataset}_{exp}_{ensemble}_{grid}*.nc"
+  CMIP7:
+    data:
+      local:
+        type: esmvalcore.io.local.LocalDataSource
+        rootpath: ~/climate_data            # <-- folder that contains MIP-DRS7/
+        # e.g. ~/climate_data/MIP-DRS7/CMIP7/CMIP/UKNCSP/UKCM2a-0-HH/historical/r1i1p1f1/glb/mon/pr/tavg-u-hxy-u/g137/v20260826/pr_tavg-u-hxy-u_mon_glb_g137_UKCM2a-0-HH_historical_r1i1p1f1_185001-185912.nc
+        # The two '*' stand for activity and institute (see README).
+        dirname_template: "{drs_specs}/{project}/*/*/{dataset}/{exp}/{ensemble}/{region}/{frequency}/{short_name}/{branding_suffix}/{grid}/{version}"
+        filename_template: "{short_name}_{branding_suffix}_{frequency}_{region}_{grid}_{dataset}_{exp}_{ensemble}*.nc"
